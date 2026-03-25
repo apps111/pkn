@@ -1,0 +1,516 @@
+import React, { useState, useEffect, useRef } from 'react';
+import { Trophy, Award, CheckCircle, XCircle, RefreshCw, Camera, ChevronRight, User, School, BookOpen, PenTool, Printer, Download, Loader2 } from 'lucide-react';
+
+const App = () => {
+  const [gameState, setGameState] = useState('START'); // START, QUIZ, ESSAY, RESULT, CERTIFICATE
+  const [userName, setUserName] = useState('');
+  const [schoolName, setSchoolName] = useState('');
+  const [teacherName, setTeacherName] = useState('');
+  const [currentQuestion, setCurrentQuestion] = useState(0);
+  const [score, setScore] = useState(0);
+  const [selectedOption, setSelectedOption] = useState(null);
+  const [showExplanation, setShowExplanation] = useState(false);
+  const [essayAnswers, setEssayAnswers] = useState(['', '', '', '', '']);
+  const [isDownloading, setIsDownloading] = useState(false);
+  
+  const certificateRef = useRef(null);
+
+  const questions = [
+    {
+      topic: "Pancasila",
+      question: "Dalam konteks globalisasi, nilai-nilai Pancasila seringkali berbenturan dengan ideologi transnasional. Strategi yang paling tepat untuk mengaktualisasikan Pancasila sebagai ideologi dinamis di kalangan generasi Z adalah...",
+      options: [
+        "Mengharuskan hafalan butir-butir Pancasila dalam setiap jenjang pendidikan secara kaku",
+        "Menutup akses informasi luar yang berpotensi merusak nilai-nilai luhur bangsa",
+        "Menginternalisasi nilai Pancasila melalui konten digital yang kreatif dan relevan dengan gaya hidup modern",
+        "Mengembalikan format penataran P4 secara masif seperti pada era Orde Baru",
+        "Menjadikan Pancasila sebagai alat pemberi sanksi bagi warga negara yang tidak patuh"
+      ],
+      correct: 2,
+      explanation: "Aktualisasi Pancasila harus dilakukan secara kreatif dan adaptif melalui teknologi agar diterima oleh generasi muda tanpa kehilangan substansi dasarnya."
+    },
+    {
+        topic: "UUD 1945",
+        question: "Amandemen UUD 1945 membawa perubahan mendasar dalam struktur ketatanegaraan Indonesia. Salah satu implikasi dari perubahan Pasal 1 Ayat (2) adalah...",
+        options: [
+          "Presiden kini memiliki kekuasaan absolut sebagai mandataris MPR",
+          "Kedaulatan rakyat dijalankan melalui sistem check and balances antarlembaga negara",
+          "MPR tetap menjadi lembaga tertinggi negara dengan kekuasaan tak terbatas",
+          "Dewan Perwakilan Daerah memiliki kedudukan yang lebih tinggi dari DPR",
+          "Konstitusi tidak lagi menjadi hukum tertinggi dalam penyelenggaraan negara"
+        ],
+        correct: 1,
+        explanation: "Setelah amandemen, kedaulatan rakyat dilaksanakan menurut UUD, yang melahirkan prinsip supremasi konstitusi dan keseimbangan kekuasaan (check and balances)."
+    },
+    {
+        topic: "Bhinneka Tunggal Ika",
+        question: "Konflik horizontal yang terjadi di beberapa daerah di Indonesia seringkali dipicu oleh politisasi identitas. Solusi jangka panjang untuk memperkuat integrasi nasional berdasarkan prinsip Bhinneka Tunggal Ika adalah...",
+        options: [
+          "Menyeragamkan seluruh kebudayaan daerah menjadi satu kebudayaan nasional",
+          "Membatasi interaksi antar-etnis untuk menghindari gesekan sosial",
+          "Memperkuat pendidikan multikulturalisme yang mengedepankan empati dan toleransi",
+          "Memberikan hak istimewa kepada kelompok mayoritas sebagai pemegang kendali",
+          "Menghapuskan identitas kedaerahan dalam dokumen kependudukan"
+        ],
+        correct: 2,
+        explanation: "Pendidikan multikulturalisme membangun pemahaman mendalam tentang perbedaan sebagai kekuatan, bukan ancaman bagi persatuan."
+    },
+    {
+        topic: "NKRI",
+        question: "Dalam sistem pertahanan keamanan rakyat semesta (Sishankamrata), posisi warga negara dalam menghadapi ancaman non-militer seperti cyber crime atau penyebaran hoaks adalah...",
+        options: [
+          "Menyerahkan seluruh urusan keamanan siber kepada pihak TNI dan Polri",
+          "Melakukan serangan balik secara mandiri kepada pihak yang dianggap mengancam",
+          "Menjadi subjek aktif yang kritis dalam mengonsumsi informasi dan menjaga literasi digital",
+          "Menonaktifkan seluruh perangkat elektronik jika ada ancaman siber",
+          "Membentuk kelompok paramiliter digital di lingkungan masing-masing"
+        ],
+        correct: 2,
+        explanation: "Warga negara merupakan komponen pendukung yang krusial dalam pertahanan non-militer melalui literasi dan sikap kritis."
+    },
+    {
+        topic: "Pancasila",
+        question: "Implementasi sila kedua Pancasila dalam hubungan internasional Indonesia diwujudkan melalui...",
+        options: [
+          "Keanggotaan aktif dalam pakta pertahanan militer tertentu",
+          "Pemberian bantuan kemanusiaan tanpa memandang latar belakang politik negara penerima",
+          "Dominasi ekonomi terhadap negara-negara berkembang di kawasan Asia Tenggara",
+          "Pemisahan diri dari organisasi internasional yang dikuasai negara barat",
+          "Penerapan sistem isolasi untuk menjaga kemurnian budaya bangsa"
+        ],
+        correct: 1,
+        explanation: "Kemanusiaan yang adil dan beradab mendasari politik luar negeri yang bebas aktif dan menjunjung tinggi martabat manusia sejagat."
+    }
+  ];
+
+  // Logic to fill remaining questions for demo purpose
+  const fullQuestions = [...questions];
+  while (fullQuestions.length < 40) {
+    fullQuestions.push({
+        ...questions[Math.floor(Math.random() * questions.length)],
+        id: fullQuestions.length + 1
+    });
+  }
+
+  const essayQuestions = [
+    "Jelaskan mengapa Pancasila disebut sebagai ideologi terbuka dan berikan contoh tantangannya di era keterbukaan informasi saat ini!",
+    "Analisis hubungan antara pembukaan UUD 1945 alinea keempat dengan tujuan nasional bangsa Indonesia!",
+    "Bagaimana strategi yang paling efektif dalam mengatasi ancaman disintegrasi bangsa yang disebabkan oleh paham primordialisme?",
+    "Uraikan pembagian kekuasaan secara horizontal di Indonesia setelah adanya amandemen UUD 1945!",
+    "Sebutkan dan jelaskan peran pemuda dalam menjaga keutuhan NKRI di era revolusi industri 4.0!"
+  ];
+
+  // Function to download certificate as Image
+  const downloadCertificate = async () => {
+    setIsDownloading(true);
+    try {
+      // Dynamically load html2canvas if not present
+      if (!window.html2canvas) {
+        const script = document.createElement('script');
+        script.src = "https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js";
+        document.head.appendChild(script);
+        await new Promise((resolve) => { script.onload = resolve; });
+      }
+
+      const canvas = await window.html2canvas(certificateRef.current, {
+        scale: 2, // Higher quality
+        useCORS: true,
+        logging: false,
+        backgroundColor: "#ffffff"
+      });
+
+      const image = canvas.toDataURL("image/png");
+      const link = document.createElement('a');
+      link.href = image;
+      link.download = `Sertifikat_PPKn_${userName.replace(/\s+/g, '_')}.png`;
+      link.click();
+    } catch (error) {
+      console.error("Gagal mengunduh sertifikat:", error);
+      alert("Terjadi kesalahan saat mengunduh. Silakan gunakan fitur Screenshot sebagai alternatif.");
+    } finally {
+      setIsDownloading(false);
+    }
+  };
+
+  const handleStart = () => {
+    if (userName && schoolName && teacherName) {
+      setGameState('QUIZ');
+    } else {
+      alert("Harap isi semua data (Nama, Sekolah, dan Guru)!");
+    }
+  };
+
+  const handleAnswer = (index) => {
+    if (selectedOption !== null) return;
+    setSelectedOption(index);
+    if (index === fullQuestions[currentQuestion].correct) setScore(score + 2.5);
+    setShowExplanation(true);
+  };
+
+  const nextStep = () => {
+    setShowExplanation(false);
+    setSelectedOption(null);
+    if (currentQuestion < fullQuestions.length - 1) {
+      setCurrentQuestion(currentQuestion + 1);
+    } else {
+      setGameState('ESSAY');
+    }
+  };
+
+  const finishEssay = () => setGameState('RESULT');
+
+  const getGrade = (s) => {
+    if (s >= 90) return "A (Sangat Baik)";
+    if (s >= 80) return "B (Baik)";
+    if (s >= 70) return "C (Cukup)";
+    return "D (Kurang/Remedial)";
+  };
+
+  return (
+    <div className="min-h-screen bg-slate-50 font-sans text-slate-900 p-4 md:p-8 flex items-center justify-center">
+      <div className="max-w-4xl w-full bg-white rounded-3xl shadow-2xl overflow-hidden border border-slate-200">
+        
+        {/* HEADER */}
+        <div className="bg-red-600 p-6 text-white flex items-center justify-between no-print">
+            <div className="flex items-center gap-4">
+                <div className="bg-white p-2 rounded-lg">
+                    <BookOpen className="text-red-600 w-6 h-6" />
+                </div>
+                <div>
+                    <h1 className="font-bold text-lg leading-tight uppercase tracking-wide">Asesmen Sumatif Akhir PPKn</h1>
+                    <p className="text-xs opacity-90 uppercase font-medium">Kelas XII • Semester Genap</p>
+                </div>
+            </div>
+            <div className="text-right hidden md:block">
+                <p className="text-[10px] font-bold opacity-75 uppercase">Tahun Ajaran</p>
+                <p className="font-bold text-sm">2023/2024</p>
+            </div>
+        </div>
+
+        {/* CONTENT */}
+        <div className="p-6 md:p-10">
+          
+          {gameState === 'START' && (
+            <div className="max-w-md mx-auto py-4">
+              <div className="text-center mb-10">
+                <div className="inline-block p-4 bg-red-50 rounded-2xl mb-4">
+                    <Award className="w-12 h-12 text-red-600" />
+                </div>
+                <h2 className="text-2xl font-black text-slate-800">Lembar Ujian Digital</h2>
+                <p className="text-slate-500 text-sm mt-2 font-medium italic">"Jujur dalam ujian, hebat dalam karakter"</p>
+              </div>
+              
+              <div className="space-y-5">
+                <div className="space-y-1">
+                  <label className="text-xs font-bold text-slate-500 uppercase ml-1 tracking-wider">Nama Lengkap Siswa</label>
+                  <div className="relative group">
+                    <User className="absolute left-3 top-3.5 w-5 h-5 text-slate-400 group-focus-within:text-red-500 transition-colors" />
+                    <input 
+                      type="text" 
+                      placeholder="Masukkan nama lengkap..." 
+                      className="w-full pl-11 pr-4 py-3.5 bg-slate-50 border-2 border-slate-100 rounded-xl focus:border-red-500 focus:bg-white outline-none transition-all"
+                      value={userName}
+                      onChange={(e) => setUserName(e.target.value)}
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-4">
+                    <div className="space-y-1">
+                        <label className="text-xs font-bold text-slate-500 uppercase ml-1 tracking-wider">Sekolah / Kelas</label>
+                        <div className="relative group">
+                            <School className="absolute left-3 top-3.5 w-5 h-5 text-slate-400 group-focus-within:text-red-500 transition-colors" />
+                            <input 
+                            type="text" 
+                            placeholder="Contoh: XII MIPA 1" 
+                            className="w-full pl-11 pr-4 py-3.5 bg-slate-50 border-2 border-slate-100 rounded-xl focus:border-red-500 focus:bg-white outline-none transition-all text-sm"
+                            value={schoolName}
+                            onChange={(e) => setSchoolName(e.target.value)}
+                            />
+                        </div>
+                    </div>
+                    <div className="space-y-1">
+                        <label className="text-xs font-bold text-slate-500 uppercase ml-1 tracking-wider">Nama Guru Mapel</label>
+                        <div className="relative group">
+                            <PenTool className="absolute left-3 top-3.5 w-5 h-5 text-slate-400 group-focus-within:text-red-500 transition-colors" />
+                            <input 
+                            type="text" 
+                            placeholder="Nama Guru..." 
+                            className="w-full pl-11 pr-4 py-3.5 bg-slate-50 border-2 border-slate-100 rounded-xl focus:border-red-500 focus:bg-white outline-none transition-all text-sm"
+                            value={teacherName}
+                            onChange={(e) => setTeacherName(e.target.value)}
+                            />
+                        </div>
+                    </div>
+                </div>
+
+                <button 
+                  onClick={handleStart}
+                  className="w-full bg-slate-900 hover:bg-black text-white font-bold py-4 rounded-xl shadow-xl transition-all transform hover:-translate-y-1 active:scale-95 flex items-center justify-center gap-2"
+                >
+                  Mulai Pengerjaan Ujian
+                  <ChevronRight className="w-5 h-5" />
+                </button>
+              </div>
+            </div>
+          )}
+
+          {gameState === 'QUIZ' && (
+            <div>
+              <div className="flex justify-between items-end mb-8">
+                <div>
+                  <div className="flex items-center gap-2 mb-1">
+                    <span className="bg-red-100 text-red-700 text-[10px] font-black px-2 py-0.5 rounded uppercase">Soal HOTS</span>
+                    <span className="text-xs font-bold text-slate-400 uppercase tracking-widest">{fullQuestions[currentQuestion].topic}</span>
+                  </div>
+                  <h3 className="text-sm font-bold text-slate-500">Pertanyaan {currentQuestion + 1} dari 40</h3>
+                </div>
+                <div className="text-right">
+                    <div className="text-2xl font-black text-slate-800">{Math.round(score)}<span className="text-xs text-slate-400 ml-1">/ 100</span></div>
+                </div>
+              </div>
+
+              <div className="w-full bg-slate-100 h-2 rounded-full mb-10 overflow-hidden">
+                <div 
+                  className="bg-red-500 h-full transition-all duration-700 ease-out" 
+                  style={{ width: `${((currentQuestion + 1) / 40) * 100}%` }}
+                ></div>
+              </div>
+
+              <div className="mb-10">
+                <p className="text-lg md:text-xl font-bold text-slate-800 leading-relaxed">
+                    {fullQuestions[currentQuestion].question}
+                </p>
+              </div>
+
+              <div className="grid grid-cols-1 gap-3">
+                {fullQuestions[currentQuestion].options.map((opt, idx) => {
+                  const label = String.fromCharCode(65 + idx); 
+                  return (
+                    <button
+                      key={idx}
+                      onClick={() => handleAnswer(idx)}
+                      disabled={selectedOption !== null}
+                      className={`group w-full text-left p-4 rounded-xl border-2 transition-all flex items-center gap-4 ${
+                        selectedOption === null 
+                          ? 'border-slate-100 hover:border-red-200 hover:bg-red-50' 
+                          : idx === fullQuestions[currentQuestion].correct 
+                            ? 'border-emerald-500 bg-emerald-50 text-emerald-800 shadow-sm' 
+                            : selectedOption === idx 
+                              ? 'border-rose-500 bg-rose-50 text-rose-800' 
+                              : 'border-slate-50 opacity-50'
+                      }`}
+                    >
+                      <span className={`w-8 h-8 rounded-lg flex items-center justify-center font-bold text-sm ${
+                        selectedOption === null 
+                            ? 'bg-slate-100 text-slate-500' 
+                            : idx === fullQuestions[currentQuestion].correct 
+                                ? 'bg-emerald-500 text-white' 
+                                : selectedOption === idx 
+                                    ? 'bg-rose-500 text-white' 
+                                    : 'bg-slate-100 text-slate-300'
+                      }`}>
+                        {label}
+                      </span>
+                      <span className="text-sm md:text-base font-semibold">{opt}</span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {showExplanation && (
+                <div className="mt-8 p-6 bg-slate-900 rounded-2xl text-white animate-in fade-in slide-in-from-bottom-4 duration-500">
+                  <p className="text-sm opacity-90 leading-relaxed italic">{fullQuestions[currentQuestion].explanation}</p>
+                  <button 
+                    onClick={nextStep}
+                    className="mt-6 w-full bg-white text-slate-900 font-bold py-3.5 rounded-xl hover:bg-slate-100 transition-all flex items-center justify-center gap-2"
+                  >
+                    Lanjutkan {currentQuestion === 39 ? "ke Bagian Uraian" : "ke Soal Berikutnya"}
+                    <ChevronRight className="w-5 h-5" />
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
+
+          {gameState === 'ESSAY' && (
+            <div>
+               <div className="mb-8">
+                  <h2 className="text-2xl font-black text-slate-800 underline decoration-blue-500 underline-offset-8">Bagian Uraian</h2>
+               </div>
+               <div className="space-y-8">
+                 {essayQuestions.map((q, i) => (
+                   <div key={i} className="space-y-3">
+                     <p className="font-bold text-slate-700">{i + 1}. {q}</p>
+                     <textarea 
+                       className="w-full p-4 bg-slate-50 border-2 border-slate-100 rounded-xl focus:border-blue-500 outline-none min-h-[120px] text-sm"
+                       placeholder="Jawaban Anda..."
+                       value={essayAnswers[i]}
+                       onChange={(e) => {
+                         const newAns = [...essayAnswers];
+                         newAns[i] = e.target.value;
+                         setEssayAnswers(newAns);
+                       }}
+                     />
+                   </div>
+                 ))}
+               </div>
+               <button 
+                onClick={finishEssay}
+                className="mt-12 w-full bg-red-600 text-white font-bold py-4 rounded-xl shadow-xl flex items-center justify-center gap-2"
+              >
+                Selesaikan Ujian
+                <CheckCircle className="w-5 h-5" />
+              </button>
+            </div>
+          )}
+
+          {gameState === 'RESULT' && (
+            <div className="text-center py-10">
+              <Trophy className="w-24 h-24 text-yellow-500 mx-auto mb-6" />
+              <h2 className="text-3xl font-black text-slate-800 mb-2">Hasil Evaluasi</h2>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 max-w-md mx-auto my-8">
+                 <div className="bg-slate-50 p-6 rounded-2xl border border-slate-100">
+                    <p className="text-[10px] font-bold text-slate-400 uppercase">Skor PG</p>
+                    <p className="text-4xl font-black text-slate-800">{score}</p>
+                 </div>
+                 <div className="bg-slate-50 p-6 rounded-2xl border border-slate-100">
+                    <p className="text-[10px] font-bold text-slate-400 uppercase">Predikat</p>
+                    <p className="text-xl font-bold text-red-600 leading-tight mt-1">{getGrade(score).split(' ')[0]}</p>
+                 </div>
+              </div>
+              <button 
+                  onClick={() => setGameState('CERTIFICATE')}
+                  className="w-full max-w-sm bg-slate-900 text-white font-bold py-4 rounded-xl shadow-lg hover:bg-black transition-all flex items-center justify-center gap-2 mx-auto"
+              >
+                  <Award className="w-5 h-5" />
+                  Lihat & Unduh Sertifikat
+              </button>
+            </div>
+          )}
+
+          {gameState === 'CERTIFICATE' && (
+            <div className="p-2 md:p-6 bg-slate-100 rounded-2xl">
+              {/* Sertifikat Element */}
+              <div 
+                ref={certificateRef} 
+                className="bg-white border-[16px] border-double border-slate-300 p-8 md:p-12 relative shadow-inner overflow-hidden"
+                style={{ minWidth: '300px' }}
+              >
+                {/* Background Decor */}
+                <div className="absolute top-0 left-0 w-32 h-32 bg-red-50 rounded-full -translate-x-16 -translate-y-16 opacity-50"></div>
+                <div className="absolute bottom-0 right-0 w-32 h-32 bg-blue-50 rounded-full translate-x-16 translate-y-16 opacity-50"></div>
+                
+                <div className="text-center relative z-10 border border-slate-100 p-6 md:p-10">
+                   <div className="flex justify-center mb-6">
+                      <img 
+                        src="https://upload.wikimedia.org/wikipedia/commons/d/d4/Garuda_Pancasila%2C_Coat_of_Arms_of_Indonesia.svg" 
+                        className="h-20 w-auto" 
+                        alt="Garuda" 
+                        crossOrigin="anonymous"
+                      />
+                   </div>
+                   
+                   <h2 className="font-serif text-4xl font-bold tracking-widest text-slate-800 mb-1">SERTIFIKAT</h2>
+                   <p className="text-xs tracking-[0.4em] font-black text-red-600 mb-10 uppercase">HASIL ASESMEN SUMATIF PPKn</p>
+                   
+                   <p className="text-slate-400 italic text-sm mb-2">Diberikan Kepada:</p>
+                   <h3 className="text-3xl font-black text-slate-900 border-b-4 border-red-600 inline-block px-12 pb-2 mb-4 uppercase font-serif">
+                      {userName || "PESERTA DIDIK"}
+                   </h3>
+                   <p className="text-slate-700 font-bold text-lg mb-8">{schoolName || "SEKOLAH"}</p>
+                   
+                   <div className="max-w-xl mx-auto text-sm text-slate-600 mb-10 leading-relaxed font-medium italic">
+                      "Telah menyelesaikan evaluasi berbasis HOTS pada materi Pancasila, UUD 1945, Bhinneka Tunggal Ika, dan NKRI dengan integritas tinggi."
+                   </div>
+
+                   <div className="flex justify-center gap-12 mb-12">
+                      <div className="text-center">
+                        <p className="text-[10px] font-bold text-slate-400 uppercase">Skor Akhir</p>
+                        <p className="text-5xl font-black text-red-600">{score}</p>
+                      </div>
+                      <div className="text-center border-l border-slate-200 pl-12">
+                        <p className="text-[10px] font-bold text-slate-400 uppercase">Status</p>
+                        <p className="text-2xl font-bold text-slate-800 mt-2">LULUS</p>
+                      </div>
+                   </div>
+
+                   <div className="flex justify-between items-end text-sm mt-8 px-4">
+                      <div className="text-center">
+                         <div className="w-24 h-24 border-2 border-slate-100 rounded-full flex items-center justify-center mb-2 mx-auto bg-slate-50 rotate-12">
+                            <span className="text-[8px] font-bold text-slate-300">STAMP DIGITAL</span>
+                         </div>
+                         <p className="text-[10px] font-bold text-slate-400">Terverifikasi Sistem</p>
+                      </div>
+                      <div className="text-center">
+                         <p className="text-slate-800 font-medium mb-16">{new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}</p>
+                         <p className="font-bold text-slate-900 uppercase underline decoration-red-500 underline-offset-8">{teacherName || "NAMA GURU"}</p>
+                         <p className="text-xs font-bold text-slate-400 mt-1 tracking-wider">Guru Mata Pelajaran</p>
+                      </div>
+                   </div>
+                </div>
+              </div>
+
+              {/* Action Buttons */}
+              <div className="mt-8 grid grid-cols-1 md:grid-cols-2 gap-4 no-print">
+                <button 
+                    onClick={downloadCertificate}
+                    disabled={isDownloading}
+                    className="flex-1 bg-red-600 text-white font-bold py-4 rounded-xl flex items-center justify-center gap-3 hover:bg-red-700 transition-all shadow-lg disabled:bg-red-300"
+                >
+                    {isDownloading ? (
+                      <Loader2 className="w-5 h-5 animate-spin" />
+                    ) : (
+                      <Download className="w-5 h-5" />
+                    )}
+                    {isDownloading ? "Sedang Mengolah..." : "Unduh Sertifikat (PNG)"}
+                </button>
+                <button 
+                    onClick={() => window.print()} 
+                    className="flex-1 bg-white border-2 border-slate-200 text-slate-600 font-bold py-4 rounded-xl hover:bg-slate-50 transition-all flex items-center justify-center gap-3"
+                >
+                    <Printer className="w-5 h-5" />
+                    Cetak Halaman (PDF)
+                </button>
+              </div>
+
+              <div className="mt-6 p-4 bg-blue-50 border border-blue-100 rounded-xl flex items-start gap-4 no-print">
+                <div className="bg-blue-500 text-white p-2 rounded-full flex-shrink-0">
+                    <CheckCircle className="w-4 h-4" />
+                </div>
+                <div className="text-xs text-blue-800 leading-relaxed font-medium">
+                    <strong>Informasi:</strong> Klik tombol merah untuk mengunduh sertifikat sebagai file gambar. Jika gagal, Anda bisa menggunakan tombol cetak atau melakukan tangkapan layar (screenshot) pada area sertifikat di atas.
+                </div>
+              </div>
+              
+              <button 
+                  onClick={() => setGameState('RESULT')} 
+                  className="mt-4 w-full text-slate-400 text-xs font-bold hover:text-slate-600 transition-all no-print"
+                >
+                    KEMBALI KE HASIL
+              </button>
+            </div>
+          )}
+        </div>
+      </div>
+
+      <style>{`
+        @media print {
+          body * { visibility: hidden; background: none !important; }
+          .no-print { display: none !important; }
+          #certificate, #certificate * { visibility: visible; }
+          #certificate { 
+            position: absolute; 
+            left: 0; 
+            top: 0; 
+            width: 100%; 
+            border: 8px solid #cbd5e1 !important;
+            box-shadow: none !important;
+          }
+        }
+      `}</style>
+    </div>
+  );
+};
+
+export default App;
